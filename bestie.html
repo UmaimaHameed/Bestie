@@ -3,172 +3,354 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Bestie AI - Admin Mode</title>
+    <title>Bestie AI 💖</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
-        body { background: #0b0b10; color: #f5f5f7; display: flex; justify-content: center; height: 100dvh; overflow: hidden; }
-        .app { width: 100%; max-width: 520px; background: #14141c; display: flex; flex-direction: column; height: 100dvh; position: relative; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', 'Poppins', sans-serif; }
+        body { background: #ffe4ec; color: #4a2c38; display: flex; justify-content: center; height: 100dvh; overflow: hidden; }
+        .app { width: 100%; max-width: 520px; background: #fff5f8; display: flex; flex-direction: column; height: 100dvh; position: relative; box-shadow: 0 10px 30px rgba(255, 133, 162, 0.25); overflow: hidden; }
         
         /* Header */
-        .header { padding: 14px 16px; background: #1c1c28; border-bottom: 1px solid #2b2b3b; display: flex; justify-content: space-between; align-items: center; }
-        .header h2 { font-size: 17px; color: #ff6b9d; display: flex; align-items: center; gap: 6px; }
-        .header small { font-size: 11px; color: #4ade80; display: block; }
+        .header { padding: 12px 14px; background: linear-gradient(135deg, #ffb6c9, #ff8fab); color: white; display: flex; justify-content: space-between; align-items: center; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; box-shadow: 0 4px 12px rgba(255, 143, 171, 0.3); z-index: 10; }
+        .header-left { display: flex; align-items: center; gap: 8px; }
+        .menu-btn { background: rgba(255,255,255,0.25); border: none; color: white; font-size: 18px; width: 36px; height: 36px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .header h2 { font-size: 15.5px; font-weight: 700; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .header small { font-size: 10.5px; color: #fff0f5; display: block; }
         .top-btns { display: flex; gap: 6px; }
-        .icon-btn { background: #282838; color: #fff; border: none; padding: 7px 10px; border-radius: 10px; font-size: 13px; cursor: pointer; }
-        
-        /* Chat Area */
-        .chat-box { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-        .msg { max-width: 82%; padding: 11px 14px; border-radius: 18px; font-size: 14.5px; line-height: 1.45; word-wrap: break-word; }
-        .user { align-self: flex-end; background: #6c5ce7; color: white; border-bottom-right-radius: 4px; }
-        .bot { align-self: flex-start; background: #222230; color: #eee; border-bottom-left-radius: 4px; border: 1px solid #323244; }
-        .msg img { max-width: 100%; border-radius: 12px; margin-bottom: 6px; display: block; }
-        
-        /* Image Preview Bar */
-        .preview-bar { display: none; padding: 8px 14px; background: #1c1c28; border-top: 1px solid #2b2b3b; align-items: center; justify-content: space-between; }
-        .preview-bar img { height: 50px; border-radius: 8px; border: 1px solid #ff6b9d; }
-        .remove-img { background: #ff4757; color: white; border: none; padding: 4px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+        .icon-btn { background: rgba(255, 255, 255, 0.28); color: #fff; border: 1px solid rgba(255,255,255,0.4); padding: 7px 10px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .call-start-btn { background: #fff; color: #ff4d79; border: none; padding: 7px 11px; border-radius: 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.1); }
 
-        /* Input & Voice Controls */
-        .bottom-bar { padding: 10px 12px; background: #1c1c28; border-top: 1px solid #2b2b3b; display: flex; flex-direction: column; gap: 8px; }
-        .status { font-size: 11.5px; color: #aaa; text-align: center; height: 15px; }
+        /* Chat Sidebar Drawer */
+        .drawer-overlay { display: none; position: absolute; inset: 0; background: rgba(74, 44, 56, 0.45); z-index: 40; backdrop-filter: blur(2px); }
+        .drawer { position: absolute; top: 0; bottom: 0; left: -280px; width: 270px; background: #fff0f5; z-index: 45; transition: 0.28s ease; display: flex; flex-direction: column; border-right: 2px solid #ffc2d1; padding: 16px; }
+        .drawer.open { left: 0; }
+        .drawer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .drawer-header h3 { color: #ff4d79; font-size: 17px; }
+        .new-chat-btn { width: 100%; background: linear-gradient(135deg, #ff7597, #ff4d79); color: white; border: none; padding: 11px; border-radius: 14px; font-weight: 700; font-size: 13.5px; cursor: pointer; margin-bottom: 14px; box-shadow: 0 4px 12px rgba(255, 77, 121, 0.25); }
+        .thread-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+        .thread-item { padding: 10px 12px; background: #fff; border-radius: 14px; border: 1.5px solid #ffd1dc; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: 0.2s; }
+        .thread-item.active { background: #ffe4ec; border-color: #ff4d79; }
+        .thread-info { overflow: hidden; }
+        .thread-title { font-size: 13.5px; font-weight: 700; color: #4a2c38; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .thread-date { font-size: 10.5px; color: #9c6b7c; }
+        .del-thread { background: none; border: none; color: #ff4d79; font-size: 14px; cursor: pointer; padding: 4px; }
+
+        /* Chat Box */
+        .chat-box { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: #fff5f8; }
+        .msg { max-width: 82%; padding: 11px 15px; border-radius: 20px; font-size: 14.5px; line-height: 1.5; word-wrap: break-word; white-space: pre-wrap; box-shadow: 0 2px 8px rgba(255, 143, 171, 0.12); position: relative; }
+        .user { align-self: flex-end; background: linear-gradient(135deg, #ff7597, #ff4d79); color: white; border-bottom-right-radius: 5px; }
+        .bot { align-self: flex-start; background: #ffffff; color: #4a2c38; border-bottom-left-radius: 5px; border: 1.5px solid #ffd1dc; }
+        .msg img { max-width: 100%; border-radius: 14px; margin-bottom: 6px; display: block; }
+        .msg-time { display: block; font-size: 9.5px; opacity: 0.72; margin-top: 4px; text-align: right; }
+
+        .memory-toast { display: none; background: #ffe4ec; color: #d6336c; font-size: 11px; text-align: center; padding: 4px 10px; border-bottom: 1px solid #ffc2d1; font-weight: 600; }
+
+        /* Image Preview */
+        .preview-bar { display: none; padding: 8px 16px; background: #ffe4ec; border-top: 1px solid #ffc2d1; align-items: center; justify-content: space-between; }
+        .preview-bar img { height: 48px; border-radius: 10px; border: 2px solid #ff7597; }
+        .remove-img { background: #ff4d79; color: white; border: none; padding: 5px 10px; border-radius: 10px; font-size: 12px; cursor: pointer; }
+
+        /* Bottom Bar */
+        .bottom-bar { padding: 10px 14px; background: #ffffff; border-top: 1.5px solid #ffd1dc; display: flex; flex-direction: column; gap: 6px; }
+        .status { font-size: 11.5px; color: #d66885; text-align: center; height: 15px; font-weight: 500; }
         .controls-row { display: flex; gap: 8px; align-items: center; }
-        .cam-btn { background: #282838; color: #ff6b9d; border: 1px solid #3a3a4e; width: 44px; height: 44px; border-radius: 50%; font-size: 19px; cursor: pointer; flex-shrink: 0; }
-        input[type="text"] { flex: 1; padding: 11px 14px; border-radius: 22px; border: 1px solid #38384c; background: #101016; color: white; font-size: 14px; outline: none; }
-        .send-btn { background: #6c5ce7; color: white; border: none; padding: 11px 15px; border-radius: 20px; font-weight: bold; font-size: 13px; cursor: pointer; }
-        .mic-btn { width: 46px; height: 46px; border-radius: 50%; border: none; background: #ff6b9d; color: #111; font-size: 20px; cursor: pointer; flex-shrink: 0; box-shadow: 0 0 12px rgba(255, 107, 157, 0.35); }
-        .mic-btn.listening { background: #ff4757; color: white; animation: pulse 1.2s infinite; }
+        .cam-btn { background: #ffe4ec; color: #ff4d79; border: 1.5px solid #ffb6c9; width: 44px; height: 44px; border-radius: 50%; font-size: 19px; cursor: pointer; flex-shrink: 0; }
+        input[type="text"] { flex: 1; padding: 12px 16px; border-radius: 24px; border: 1.5px solid #ffc2d1; background: #fff9fb; color: #4a2c38; font-size: 14px; outline: none; }
+        .send-btn { background: linear-gradient(135deg, #ff7597, #ff4d79); color: white; border: none; padding: 12px 18px; border-radius: 24px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+
+        /* VIDEO CALL OVERLAY */
+        .call-screen { display: none; position: absolute; inset: 0; background: linear-gradient(180deg, #ff8fab 0%, #ffb6c9 50%, #ffe4ec 100%); z-index: 50; flex-direction: column; justify-content: space-between; align-items: center; padding: 30px 20px; color: #4a2c38; }
+        .call-top { text-align: center; }
+        .call-top h3 { color: white; font-size: 22px; }
+        .call-top p { color: #fff0f5; font-size: 13px; margin-top: 4px; }
+        .call-center { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; width: 100%; }
+        .bestie-orb { width: 150px; height: 150px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 65px; box-shadow: 0 0 35px rgba(255, 255, 255, 0.8); }
+        .bestie-orb.speaking { animation: glowPulse 1s infinite; }
+        .call-subtitle { margin-top: 20px; background: rgba(255,255,255,0.88); padding: 12px 18px; border-radius: 18px; font-size: 14px; text-align: center; max-width: 90%; color: #4a2c38; font-weight: 500; }
+        .self-cam { position: absolute; bottom: 10px; right: 10px; width: 105px; height: 140px; border-radius: 18px; object-fit: cover; border: 3px solid #fff; background: #222; }
+        .call-controls { display: flex; gap: 20px; align-items: center; margin-bottom: 10px; }
+        .call-btn { width: 60px; height: 60px; border-radius: 50%; border: none; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .cam-toggle { background: #fff; color: #ff4d79; }
+        .end-call { background: #ff2a55; color: white; width: 68px; height: 68px; font-size: 26px; }
 
         /* Admin Modal */
-        .modal { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.88); z-index: 100; padding: 20px; overflow-y: auto; }
-        .modal-box { background: #1c1c28; padding: 20px; border-radius: 16px; border: 1px solid #343446; display: flex; flex-direction: column; gap: 12px; }
-        .modal-box h3 { color: #ff6b9d; font-size: 18px; }
-        .modal-box label { font-size: 12px; color: #bbb; }
-        .modal-box input, .modal-box textarea { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #38384c; background: #101016; color: white; font-size: 13px; }
-        .modal-box textarea { height: 130px; resize: none; }
-        .save-admin { background: #4ade80; color: #111; font-weight: bold; border: none; padding: 12px; border-radius: 10px; cursor: pointer; }
-        .wipe-btn { background: #ff4757; color: white; font-weight: bold; border: none; padding: 10px; border-radius: 10px; cursor: pointer; }
+        .modal { display: none; position: absolute; inset: 0; background: rgba(74, 44, 56, 0.7); z-index: 100; padding: 16px; overflow-y: auto; backdrop-filter: blur(4px); }
+        .modal-box { background: #fff5f8; padding: 18px; border-radius: 22px; border: 2px solid #ffb6c9; display: flex; flex-direction: column; gap: 10px; }
+        .modal-box h3 { color: #ff4d79; font-size: 18px; }
+        .modal-box label { font-size: 12px; color: #7a495c; font-weight: 700; }
+        .modal-box input, .modal-box textarea { width: 100%; padding: 10px; border-radius: 12px; border: 1.5px solid #ffc2d1; background: #fff; color: #4a2c38; font-size: 13px; }
+        .save-admin { background: linear-gradient(135deg, #ff7597, #ff4d79); color: white; font-weight: bold; border: none; padding: 12px; border-radius: 14px; cursor: pointer; }
+        .wipe-btn { background: #ffe4ec; color: #ff2a55; font-weight: bold; border: 1px solid #ffb6c9; padding: 10px; border-radius: 14px; cursor: pointer; }
 
-        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        @keyframes glowPulse { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
     </style>
 </head>
 <body>
     <div class="app">
+        <!-- Sidebar Drawer for Topic-wise Chats -->
+        <div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer()"></div>
+        <div class="drawer" id="drawer">
+            <div class="drawer-header">
+                <h3>🎀 Meri Chats</h3>
+                <button onclick="toggleDrawer()" style="background:none; border:none; font-size:18px; cursor:pointer; color:#ff4d79;">✕</button>
+            </div>
+            <button class="new-chat-btn" onclick="createNewThread()">+ New Topic Chat</button>
+            <div class="thread-list" id="threadList"></div>
+        </div>
+
+        <!-- Header -->
         <div class="header">
-            <div>
-                <h2>Bestie AI 🔥</h2>
-                <small>● 100% Local Storage • Admin: You</small>
+            <div class="header-left">
+                <button class="menu-btn" onclick="toggleDrawer()">☰</button>
+                <div>
+                    <h2 id="currentChatTitle" onclick="renameCurrentThread()" title="Tap to rename">General Bestie 💖</h2>
+                    <small>● Timeline + Pattern Memory</small>
+                </div>
             </div>
             <div class="top-btns">
-                <button class="icon-btn" id="voiceToggle" onclick="toggleVoice()">🔊</button>
-                <button class="icon-btn" onclick="openAdmin()">⚙️ Admin</button>
+                <button class="call-start-btn" onclick="startVideoCall()">📹 Call</button>
+                <button class="icon-btn" onclick="openAdmin()">⚙️</button>
             </div>
         </div>
 
+        <div class="memory-toast" id="memoryToast">🧠 Bestie ne is chat ki timeline & habit update kar li!</div>
+
+        <!-- Text Chat Area -->
         <div class="chat-box" id="chatBox"></div>
 
+        <!-- Image Preview -->
         <div class="preview-bar" id="previewBar">
             <img id="imgPreview" src="">
-            <span style="font-size:12px; color:#ccc;">Pic ready to judge 👀</span>
+            <span style="font-size:12px; color:#d66885; font-weight:600;">Pic ready ✨</span>
             <button class="remove-img" onclick="clearImage()">✕</button>
         </div>
 
+        <!-- Bottom Bar -->
         <div class="bottom-bar">
-            <div class="status" id="status">Pic bhejo, type karo, ya mic dabao...</div>
+            <div class="status" id="status">Har topic ki alag chat rakho—zero khichri 💕</div>
             <div class="controls-row">
                 <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleImage(event)">
                 <button class="cam-btn" onclick="document.getElementById('fileInput').click()">📷</button>
-                <input type="text" id="userInput" placeholder="Bol bhae, kya scene hai?" onkeypress="if(event.key==='Enter') sendMessage()">
-                <button class="send-btn" onclick="sendMessage()">Send</button>
-                <button class="mic-btn" id="micBtn" onclick="startListening()">🎤</button>
+                <input type="text" id="userInput" placeholder="Bol bhae, aaj kya scene hai?..." onkeypress="if(event.key==='Enter') sendTextMessage()">
+                <button class="send-btn" onclick="sendTextMessage()">Send</button>
             </div>
         </div>
 
-        <!-- Admin Control Panel -->
+        <!-- LIVE VIDEO CALL SCREEN -->
+        <div class="call-screen" id="callScreen">
+            <div class="call-top">
+                <h3>Bestie Live Call 💖</h3>
+                <p id="callTimer">Connecting...</p>
+            </div>
+            <div class="call-center">
+                <div class="bestie-orb" id="bestieOrb">🎀</div>
+                <div class="call-subtitle" id="callSubtitle">Bolo bhae, main sun rahi hoon!</div>
+                <video class="self-cam" id="selfVideo" autoplay playsinline muted></video>
+            </div>
+            <div class="call-controls">
+                <button class="call-btn cam-toggle" id="camToggleBtn" onclick="toggleCamera()">📷</button>
+                <button class="call-btn end-call" onclick="endVideoCall()">📞</button>
+            </div>
+        </div>
+
+        <!-- Admin Modal -->
         <div class="modal" id="adminModal">
             <div class="modal-box">
                 <h3>⚙️ Admin Control Panel</h3>
-                <p style="font-size:12px; color:#aaa;">Tumhari API key aur chats sirf tumhare phone ke browser mein save rehti hain. Koi server beech mein nahi hai.</p>
-                
-                <label>1. Apni Free Gemini API Key daalo (aistudio.google.com se lo):</label>
+                <label>1. Gemini API Key:</label>
                 <input type="password" id="apiKeyInput" placeholder="AIzaSy...">
 
-                <label>2. Bestie ki Personality & Gussa Rules (Edit anytime):</label>
-                <textarea id="promptInput"></textarea>
+                <label>2. 🧠 Global Habits & Patterns (Sab chats mein yaad rakhegi):</label>
+                <textarea id="memoryInput" style="height: 95px;"></textarea>
 
-                <button class="save-admin" onclick="saveAdmin()">Save Settings</button>
-                <button class="wipe-btn" onclick="wipeAllChats()">🗑️ Wipe All Private Chats</button>
-                <button class="icon-btn" onclick="closeAdmin()">Close</button>
+                <label>3. 📌 Current Chat Timeline Summary (Kal/Parso kya hua tha):</label>
+                <textarea id="threadSummaryInput" style="height: 95px;"></textarea>
+
+                <label>4. Bestie Rules & Personality:</label>
+                <textarea id="promptInput" style="height: 95px;"></textarea>
+
+                <button class="save-admin" onclick="saveAdmin()">Save Settings 💖</button>
+                <button class="wipe-btn" onclick="wipeAllData()">🗑️ Reset Everything</button>
+                <button class="icon-btn" style="color:#4a2c38; background:#ffd1dc;" onclick="closeAdmin()">Close</button>
             </div>
         </div>
     </div>
 
     <script>
-        const DEFAULT_PROMPT = `You are my brutally honest, street-smart, stylish Gen-Z Pakistani best friend.
+        const DEFAULT_PROMPT = `You are my brutally honest, street-smart, stylish Gen-Z Pakistani best friend who remembers everything in chronological order.
 Language: Speak naturally in Roman Urdu mixed with casual English (Karachi/Lahore vibe). Use words like "yar", "bhae", "scene", "chill kr", "overthink na kr", "fr", "slay", "vibe".
 
 Your Core Job:
 1. NO "Jee jee" or fake politeness: Never act like a servant or robot. Talk like a real bestie.
-2. Gussa, Taunts & Tough Love: I used to be a confused girl who overthinks and gets scared while talking to people. Whenever I sound weak, under-confident, or confused, scold me playfully and taunt me like a real friend! Say things like: "Bhae yeh kya harkat hai? Esy thori hota hai!", "Dimagh ghaas charne gaya hai kya?", "Itna darogi toh log sar pe charh jayenge!"
-3. Teach Me & Fix Me: After roasting/scolding me, immediately give me the exact confident line, mindset, or solution so I learn how to handle people like a boss.
-4. Fashion, Dressing & Aesthetic Sense: When I send a picture (outfit, makeup, room, notes, anything), judge it honestly like a fashion-savvy bestie! Tell me what looks good, what's clashing, how to style it better, and hype me up when it's fire.
-5. Keep replies punchy (3-5 lines max) so voice mode sounds super natural. Avoid markdown stars (*) or hashtags.`;
+2. TIMELINE & CONTINUITY (CRITICAL): Every message has a date/time stamp, and you have a "CHAT TIMELINE SUMMARY" of what happened earlier in this specific topic (e.g., 2 days ago, yesterday, today). Connect the dots! Say things like: "Oye! Parso bhi tumne yahi kaha tha ke woh aisa kar rha hai, aur ab aaj phir wahi scene? Maine pehle hi mana kiya tha!"
+3. PATTERN CALL-OUTS: Check her "GLOBAL HABITS & PATTERNS". Whenever she repeats an old weakness or overthinking pattern, roast/scold her playfully and then give her the exact confident solution.
+4. Fashion & Aesthetic Sense: When she sends a picture, judge it honestly like a fashion-savvy bestie.`;
 
-        let chatHistory = JSON.parse(localStorage.getItem('bestie_private_history') || '[]');
+        // Multi-thread Storage Structure
+        let threads = JSON.parse(localStorage.getItem('bestie_threads_v2') || '[]');
+        let activeThreadId = localStorage.getItem('bestie_active_thread') || null;
         let selectedImageBase64 = null;
         let selectedImageMime = null;
-        let voiceOn = true;
+
+        let isCallActive = false;
+        let localStream = null;
+        let camEnabled = true;
+        let recognition = null;
+
+        function getFormattedTime() {
+            const now = new Date();
+            return now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', ' + 
+                   now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        }
 
         function init() {
             if (!localStorage.getItem('bestie_prompt')) {
                 localStorage.setItem('bestie_prompt', DEFAULT_PROMPT);
             }
+            if (threads.length === 0) {
+                const firstId = 'chat_' + Date.now();
+                threads.push({
+                    id: firstId,
+                    title: 'General Bestie 💖',
+                    updatedAt: getFormattedTime(),
+                    summary: 'No past events recorded in this chat yet.',
+                    messages: []
+                });
+                activeThreadId = firstId;
+                saveThreads();
+            }
+            if (!threads.find(t => t.id === activeThreadId)) {
+                activeThreadId = threads[0].id;
+            }
+            renderThreadList();
             renderChats();
-            if (!localStorage.getItem('bestie_api_key')) {
-                openAdmin();
+            if (!localStorage.getItem('bestie_api_key')) openAdmin();
+        }
+
+        function getActiveThread() {
+            return threads.find(t => t.id === activeThreadId) || threads[0];
+        }
+
+        function saveThreads() {
+            // Keep last 40 messages per thread (strip heavy images to save phone space)
+            const cleaned = threads.map(t => ({
+                ...t,
+                messages: t.messages.slice(-40).map(m => ({ role: m.role, text: m.text, time: m.time }))
+            }));
+            localStorage.setItem('bestie_threads_v2', JSON.stringify(cleaned));
+            localStorage.setItem('bestie_active_thread', activeThreadId);
+        }
+
+        function toggleDrawer() {
+            const drawer = document.getElementById('drawer');
+            const overlay = document.getElementById('drawerOverlay');
+            const isOpen = drawer.classList.contains('open');
+            if (isOpen) {
+                drawer.classList.remove('open');
+                overlay.style.display = 'none';
+            } else {
+                renderThreadList();
+                drawer.classList.add('open');
+                overlay.style.display = 'block';
             }
         }
 
+        function createNewThread() {
+            const topicName = prompt('Is nayi chat ka topic kya rakhna hai? (e.g., Dressing Sense, Uni Drama, Daily Life):');
+            if (!topicName || !topicName.trim()) return;
+            const newId = 'chat_' + Date.now();
+            threads.unshift({
+                id: newId,
+                title: topicName.trim(),
+                updatedAt: getFormattedTime(),
+                summary: 'New topic started on ' + getFormattedTime(),
+                messages: []
+            });
+            activeThreadId = newId;
+            saveThreads();
+            renderThreadList();
+            renderChats();
+            toggleDrawer();
+        }
+
+        function switchThread(id) {
+            activeThreadId = id;
+            saveThreads();
+            renderThreadList();
+            renderChats();
+            toggleDrawer();
+        }
+
+        function renameCurrentThread() {
+            const t = getActiveThread();
+            const newName = prompt('Chat ka naya naam likho:', t.title);
+            if (newName && newName.trim()) {
+                t.title = newName.trim();
+                saveThreads();
+                renderChats();
+                renderThreadList();
+            }
+        }
+
+        function deleteThread(e, id) {
+            e.stopPropagation();
+            if (threads.length === 1) return alert('Kam az kam ek chat toh rehne do bhae!');
+            if (!confirm('Yeh chat delete karni hai?')) return;
+            threads = threads.filter(t => t.id !== id);
+            if (activeThreadId === id) activeThreadId = threads[0].id;
+            saveThreads();
+            renderThreadList();
+            renderChats();
+        }
+
+        function renderThreadList() {
+            const list = document.getElementById('threadList');
+            list.innerHTML = '';
+            threads.forEach(t => {
+                const div = document.createElement('div');
+                div.className = 'thread-item' + (t.id === activeThreadId ? ' active' : '');
+                div.onclick = () => switchThread(t.id);
+                div.innerHTML = `
+                    <div class="thread-info">
+                        <div class="thread-title">${t.title}</div>
+                        <div class="thread-date">Updated: ${t.updatedAt}</div>
+                    </div>
+                    <button class="del-thread" onclick="deleteThread(event, '${t.id}')">🗑️</button>
+                `;
+                list.appendChild(div);
+            });
+        }
+
         function openAdmin() {
+            const t = getActiveThread();
             document.getElementById('apiKeyInput').value = localStorage.getItem('bestie_api_key') || '';
+            document.getElementById('memoryInput').value = localStorage.getItem('bestie_user_patterns') || '';
+            document.getElementById('threadSummaryInput').value = t.summary || '';
             document.getElementById('promptInput').value = localStorage.getItem('bestie_prompt') || DEFAULT_PROMPT;
             document.getElementById('adminModal').style.display = 'block';
         }
         function closeAdmin() { document.getElementById('adminModal').style.display = 'none'; }
 
         function saveAdmin() {
+            const t = getActiveThread();
             const key = document.getElementById('apiKeyInput').value.trim();
+            const mem = document.getElementById('memoryInput').value.trim();
+            const sum = document.getElementById('threadSummaryInput').value.trim();
             const prompt = document.getElementById('promptInput').value.trim();
             if (key) localStorage.setItem('bestie_api_key', key);
+            localStorage.setItem('bestie_user_patterns', mem);
+            t.summary = sum;
             if (prompt) localStorage.setItem('bestie_prompt', prompt);
-            closeAdmin();
-            alert('Admin settings saved locally on your device!');
-        }
-
-        function wipeAllChats() {
-            if (!confirm('Pakka sari private chats aur history khatam karni hai?')) return;
-            chatHistory = [];
-            localStorage.removeItem('bestie_private_history');
-            renderChats();
+            saveThreads();
             closeAdmin();
         }
 
-        function toggleVoice() {
-            voiceOn = !voiceOn;
-            document.getElementById('voiceToggle').innerText = voiceOn ? '🔊' : '🔇';
-            if (!voiceOn) window.speechSynthesis.cancel();
-        }
-
-        function speak(text) {
-            if (!voiceOn || !('speechSynthesis' in window)) return;
-            window.speechSynthesis.cancel();
-            const cleanText = text.replace(/[*#_~`]/g, '');
-            const utter = new SpeechSynthesisUtterance(cleanText);
-            const voices = window.speechSynthesis.getVoices();
-            const desiVoice = voices.find(v => v.lang.includes('hi-IN') || v.lang.includes('en-IN'));
-            if (desiVoice) utter.voice = desiVoice;
-            utter.rate = 1.05;
-            utter.pitch = 1.1;
-            window.speechSynthesis.speak(utter);
+        function wipeAllData() {
+            if (!confirm('Pakka sari chats aur memory reset karni hai?')) return;
+            localStorage.removeItem('bestie_threads_v2');
+            localStorage.removeItem('bestie_user_patterns');
+            threads = [];
+            init();
+            closeAdmin();
         }
 
         function handleImage(event) {
@@ -192,16 +374,18 @@ Your Core Job:
         }
 
         function renderChats() {
+            const t = getActiveThread();
+            document.getElementById('currentChatTitle').innerText = t.title;
             const box = document.getElementById('chatBox');
             box.innerHTML = '';
-            if (chatHistory.length === 0) {
-                addBubble('bot', 'Oye! Kahan thi? Outfit dikhana hai, kisi ki class leni hai, ya phir kisi baat pe overthink kr rhi hai? Jaldi bata!');
+            if (t.messages.length === 0) {
+                addBubble('bot', `Oye! Yeh "${t.title}" wali chat hai. Yahan jo bhi bologi, main date ke sath yaad rakhungi—taake 2 din baad bhi pakar sakoon! Bata kya scene hai? 💅🧠`, getFormattedTime());
                 return;
             }
-            chatHistory.forEach(item => addBubble(item.role, item.text, item.imgDataUrl));
+            t.messages.forEach(item => addBubble(item.role, item.text, item.time, item.imgDataUrl));
         }
 
-        function addBubble(role, text, imgUrl = null) {
+        function addBubble(role, text, timeStr, imgUrl = null) {
             const box = document.getElementById('chatBox');
             const div = document.createElement('div');
             div.className = 'msg ' + role;
@@ -213,92 +397,260 @@ Your Core Job:
             const span = document.createElement('span');
             span.innerText = text;
             div.appendChild(span);
+
+            if (timeStr) {
+                const tSpan = document.createElement('span');
+                tSpan.className = 'msg-time';
+                tSpan.innerText = timeStr;
+                div.appendChild(tSpan);
+            }
             box.appendChild(div);
             box.scrollTop = box.scrollHeight;
         }
 
-        // Voice Input
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        let recognition;
-        if (SpeechRecognition) {
-            recognition = new SpeechRecognition();
-            recognition.lang = 'en-IN';
-            recognition.onstart = () => {
-                document.getElementById('micBtn').classList.add('listening');
-                document.getElementById('status').innerText = 'Bol bhae, sun rhi hoon...';
-            };
-            recognition.onresult = (e) => {
-                document.getElementById('userInput').value = e.results[0][0].transcript;
-                sendMessage();
-            };
-            recognition.onend = () => {
-                document.getElementById('micBtn').classList.remove('listening');
-                document.getElementById('status').innerText = 'Pic bhejo, type karo, ya mic dabao...';
-            };
+        // Background Memory Updater: Updates BOTH Current Chat Timeline & Global Habits
+        async function updateTimelineAndHabits(apiKey, threadObj, userMsg, botReply, timeStr) {
+            try {
+                const globalHabits = localStorage.getItem('bestie_user_patterns') || 'None yet.';
+                const currentSummary = threadObj.summary || 'None yet.';
+
+                const prompt = `You are a memory manager for a Gen-Z bestie AI. Update two compact memories based on the latest message.
+
+1. CURRENT CHAT TIMELINE SUMMARY (Topic: "${threadObj.title}"):
+Existing timeline:
+${currentSummary}
+
+2. GLOBAL HABITS & PATTERNS (Across all chats):
+Existing habits:
+${globalHabits}
+
+Latest Event (${timeStr}):
+User said: "${userMsg}"
+Bestie replied: "${botReply}"
+
+Return ONLY valid JSON in this exact format (no markdown, no backticks):
+{
+  "updated_timeline": "Chronological bullet list with dates of key events/facts in THIS chat topic (max 15 concise bullets, keep dates like [16 Dec] so she remembers what happened yesterday vs today)",
+  "updated_habits": "Concise bullet list of her recurring personality/style/confidence habits across all topics (max 12 bullets)"
+}`;
+
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ role: 'user', parts: [{ text: prompt }] }]
+                    })
+                });
+                const data = await res.json();
+                let raw = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+                raw = raw.replace(/```json|```/g, '').trim();
+                const parsed = JSON.parse(raw);
+
+                if (parsed.updated_timeline) threadObj.summary = parsed.updated_timeline;
+                if (parsed.updated_habits) localStorage.setItem('bestie_user_patterns', parsed.updated_habits);
+                saveThreads();
+
+                const toast = document.getElementById('memoryToast');
+                toast.style.display = 'block';
+                setTimeout(() => { toast.style.display = 'none'; }, 3000);
+            } catch (e) { /* Silent fail */ }
         }
 
-        function startListening() {
-            if (!recognition) return alert('Chrome browser use karo voice ke liye!');
-            window.speechSynthesis.cancel();
-            recognition.start();
-        }
-
-        async function sendMessage() {
+        // Core Gemini API Call
+        async function askGemini(userText, imgB64 = null, imgMime = null, isVoiceCall = false) {
             const apiKey = localStorage.getItem('bestie_api_key');
-            if (!apiKey) return openAdmin();
+            if (!apiKey) { openAdmin(); return null; }
 
-            const input = document.getElementById('userInput');
-            const text = input.value.trim();
-            if (!text && !selectedImageBase64) return;
+            const thread = getActiveThread();
+            const nowStr = getFormattedTime();
+            let sysPrompt = localStorage.getItem('bestie_prompt') || DEFAULT_PROMPT;
+            const globalHabits = localStorage.getItem('bestie_user_patterns') || 'None recorded yet.';
 
-            const currentImgPreview = selectedImageBase64 ? document.getElementById('imgPreview').src : null;
-            const imgB64 = selectedImageBase64;
-            const imgMime = selectedImageMime;
+            sysPrompt += `\n\n=== CURRENT DATE & TIME: ${nowStr} ===`;
+            sysPrompt += `\n=== THIS CHAT TOPIC: "${thread.title}" ===`;
+            sysPrompt += `\n=== CHAT TIMELINE SUMMARY (WHAT HAPPENED EARLIER IN THIS TOPIC) ===\n${thread.summary}\n`;
+            sysPrompt += `\n=== HER GLOBAL HABITS & PATTERNS ===\n${globalHabits}\n`;
 
-            addBubble('user', text || 'Yeh dekh aur bata kaisa lag rha hai!', currentImgPreview);
-            chatHistory.push({ role: 'user', text: text || 'Check this image', imgDataUrl: currentImgPreview });
-            
-            input.value = '';
-            clearImage();
-            document.getElementById('status').innerText = 'Bestie dekh rhi hai...';
+            if (isVoiceCall) {
+                sysPrompt += "\nIMPORTANT: We are on a live voice/video call right now! Keep your reply short (2-3 spoken sentences max), natural, and do NOT use emojis or markdown symbols.";
+            } else {
+                sysPrompt += "\nWe are texting on chat right now! Give a clear, helpful, well-structured text reply.";
+            }
 
-            // Build Gemini API Payload
-            const sysPrompt = localStorage.getItem('bestie_prompt') || DEFAULT_PROMPT;
-            const contents = chatHistory.slice(-10).map(m => ({
+            // Send last 15 messages WITH their timestamps so AI knows exact sequence!
+            const contents = thread.messages.slice(-15).map(m => ({
                 role: m.role === 'user' ? 'user' : 'model',
-                parts: [{ text: m.text }]
+                parts: [{ text: m.role === 'user' ? `[${m.time}] ${m.text}` : m.text }]
             }));
 
-            // Attach image to latest user message if present
             if (imgB64) {
                 contents[contents.length - 1].parts.push({
                     inline_data: { mime_type: imgMime, data: imgB64 }
                 });
             }
 
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    system_instruction: { parts: [{ text: sysPrompt }] },
+                    contents: contents
+                })
+            });
+            const data = await res.json();
+            const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Bhae API key check kr, kuch masla aa rha hai!';
+
+            // Update timeline & habits silently in background
+            updateTimelineAndHabits(apiKey, thread, userText || '[Sent Image]', reply, nowStr);
+
+            return reply;
+        }
+
+        // Normal Text Message
+        async function sendTextMessage() {
+            const input = document.getElementById('userInput');
+            const text = input.value.trim();
+            if (!text && !selectedImageBase64) return;
+
+            const thread = getActiveThread();
+            const timeStr = getFormattedTime();
+            const currentImgPreview = selectedImageBase64 ? document.getElementById('imgPreview').src : null;
+            const imgB64 = selectedImageBase64;
+            const imgMime = selectedImageMime;
+
+            addBubble('user', text || 'Yeh dekh aur bata kaisa lag rha hai!', timeStr, currentImgPreview);
+            thread.messages.push({ role: 'user', text: text || 'Check this image', time: timeStr, imgDataUrl: currentImgPreview });
+            thread.updatedAt = timeStr;
+            
+            input.value = '';
+            clearImage();
+            document.getElementById('status').innerText = 'Bestie timeline check kr rhi hai... ✍️';
+
             try {
-                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        system_instruction: { parts: [{ text: sysPrompt }] },
-                        contents: contents
-                    })
-                });
-                const data = await res.json();
-                const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Bhae API key check kr, kuch gadbad hai!';
-                
-                addBubble('bot', reply);
-                chatHistory.push({ role: 'bot', text: reply });
-                // Save last 30 messages locally (without heavy base64 images to keep phone storage light)
-                const lightHistory = chatHistory.slice(-30).map(x => ({ role: x.role, text: x.text }));
-                localStorage.setItem('bestie_private_history', JSON.stringify(lightHistory));
-                
-                speak(reply);
+                const reply = await askGemini(text, imgB64, imgMime, false);
+                if (reply) {
+                    const replyTime = getFormattedTime();
+                    addBubble('bot', reply, replyTime);
+                    thread.messages.push({ role: 'bot', text: reply, time: replyTime });
+                    saveThreads();
+                }
             } catch (err) {
-                addBubble('bot', 'Net slow hai ya API key mein masla hai bhae, check kr!');
+                addBubble('bot', 'Net slow hai shayad bhae, dobara try kr!', getFormattedTime());
             }
-            document.getElementById('status').innerText = 'Pic bhejo, type karo, ya mic dabao...';
+            document.getElementById('status').innerText = 'Har topic ki alag chat rakho—zero khichri 💕';
+        }
+
+        // Live Video Call Mode
+        async function startVideoCall() {
+            if (!localStorage.getItem('bestie_api_key')) return openAdmin();
+            isCallActive = true;
+            document.getElementById('callScreen').style.display = 'flex';
+            document.getElementById('callTimer').innerText = 'Live Call Active • Listening';
+            document.getElementById('callSubtitle').innerText = 'Haan bol bhae, kya scene hai?';
+
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+                document.getElementById('selfVideo').srcObject = localStream;
+            } catch (e) {
+                document.getElementById('selfVideo').style.display = 'none';
+            }
+            startCallListening();
+        }
+
+        function toggleCamera() {
+            if (!localStream) return;
+            camEnabled = !camEnabled;
+            localStream.getVideoTracks()[0].enabled = camEnabled;
+            document.getElementById('camToggleBtn').style.opacity = camEnabled ? '1' : '0.4';
+        }
+
+        function endVideoCall() {
+            isCallActive = false;
+            window.speechSynthesis.cancel();
+            if (recognition) recognition.stop();
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+                localStream = null;
+            }
+            document.getElementById('callScreen').style.display = 'none';
+            renderChats();
+        }
+
+        function startCallListening() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                document.getElementById('callSubtitle').innerText = 'Chrome browser use karo voice call ke liye!';
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'en-IN';
+            recognition.interimResults = false;
+
+            recognition.onstart = () => {
+                if (isCallActive) document.getElementById('callTimer').innerText = 'Sun rahi hoon... 🎤';
+            };
+
+            recognition.onresult = async (e) => {
+                const spokenText = e.results[0][0].transcript;
+                if (!spokenText.trim() || !isCallActive) return;
+
+                const thread = getActiveThread();
+                const timeStr = getFormattedTime();
+                document.getElementById('callSubtitle').innerText = 'Tum: "' + spokenText + '"';
+                document.getElementById('callTimer').innerText = 'Soch rahi hai...';
+                thread.messages.push({ role: 'user', text: spokenText, time: timeStr });
+
+                try {
+                    const reply = await askGemini(spokenText, null, null, true);
+                    if (reply && isCallActive) {
+                        thread.messages.push({ role: 'bot', text: reply, time: getFormattedTime() });
+                        thread.updatedAt = getFormattedTime();
+                        saveThreads();
+                        document.getElementById('callSubtitle').innerText = reply;
+                        speakInCall(reply);
+                    }
+                } catch (err) {
+                    if (isCallActive) startCallListening();
+                }
+            };
+
+            recognition.onerror = () => {
+                if (isCallActive && !window.speechSynthesis.speaking) {
+                    setTimeout(() => { if (isCallActive) recognition.start(); }, 500);
+                }
+            };
+
+            recognition.onend = () => {
+                if (isCallActive && !window.speechSynthesis.speaking) {
+                    try { recognition.start(); } catch(e) {}
+                }
+            };
+
+            try { recognition.start(); } catch(e) {}
+        }
+
+        function speakInCall(text) {
+            if (!isCallActive) return;
+            window.speechSynthesis.cancel();
+            const cleanText = text.replace(/[*#_~`]/g, '');
+            const utter = new SpeechSynthesisUtterance(cleanText);
+            const voices = window.speechSynthesis.getVoices();
+            const desiVoice = voices.find(v => v.lang.includes('hi-IN') || v.lang.includes('en-IN'));
+            if (desiVoice) utter.voice = desiVoice;
+            utter.rate = 1.05;
+            utter.pitch = 1.15;
+
+            utter.onstart = () => {
+                document.getElementById('bestieOrb').classList.add('speaking');
+                document.getElementById('callTimer').innerText = 'Bestie bol rahi hai... 🗣️';
+            };
+            utter.onend = () => {
+                document.getElementById('bestieOrb').classList.remove('speaking');
+                if (isCallActive) startCallListening();
+            };
+
+            window.speechSynthesis.speak(utter);
         }
 
         window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
