@@ -103,7 +103,7 @@
                 <button class="menu-btn" onclick="toggleDrawer()">☰</button>
                 <div>
                     <h2 id="currentChatTitle" onclick="renameCurrentThread()" title="Tap to rename">General Bestie 💖</h2>
-                    <small>● Groq Powered • Timeline + Memory</small>
+                    <small>● Auto-Model • Timeline + Memory</small>
                 </div>
             </div>
             <div class="top-btns">
@@ -189,6 +189,8 @@ Your Core Job:
         let activeThreadId = localStorage.getItem('bestie_active_thread') || null;
         let selectedImageBase64 = null;
         let selectedImageMime = null;
+        let cachedTextModel = null;
+        let cachedVisionModel = null;
 
         let isCallActive = false;
         let localStream = null;
@@ -337,6 +339,8 @@ Your Core Job:
             localStorage.setItem('bestie_user_patterns', mem);
             t.summary = sum;
             if (prompt) localStorage.setItem('bestie_prompt', prompt);
+            cachedTextModel = null;
+            cachedVisionModel = null;
             saveThreads();
             closeAdmin();
         }
@@ -405,8 +409,45 @@ Your Core Job:
             box.scrollTop = box.scrollHeight;
         }
 
-        // Background Memory Updater using Groq
-        async function updateTimelineAndHabits(apiKey, threadObj, userMsg, botReply, timeStr) {
+        // AUTO-FETCH ACTIVE GROQ MODELS (Never fails on deprecated model names!)
+        async function getActiveGroqModels(apiKey) {
+            if (cachedTextModel && cachedVisionModel) {
+                return { textModel: cachedTextModel, visionModel: cachedVisionModel };
+            }
+            try {
+                const res = await fetch("https://api.groq.com/openai/v1/models", {
+                    headers: { "Authorization": `Bearer ${apiKey}` }
+                });
+                const data = await res.json();
+                const ids = (data.data || []).map(m => m.id);
+
+                // Pick best active chat model
+                const textPriority = [
+                    "llama-3.3-70b-specdec",
+                    "llama-3.1-8b-instant",
+                    "qwen/qwen3-32b",
+                    "qwen-qwq-32b",
+                    "deepseek-r1-distill-llama-70b",
+                    "gemma2-9b-it",
+                    "llama3-70b-8192",
+                    "llama3-8b-8192"
+                ];
+                cachedTextModel = textPriority.find(p => ids.includes(p)) || 
+                                  ids.find(id => !id.includes("whisper") && !id.includes("guard") && !id.includes("tts")) || 
+                                  "llama-3.1-8b-instant";
+
+                // Pick best active vision model
+                cachedVisionModel = ids.find(id => id.includes("vision") || id.includes("scout") || id.includes("maverick") || id.includes("llava")) || 
+                                    cachedTextModel;
+
+                return { textModel: cachedTextModel, visionModel: cachedVisionModel };
+            } catch (e) {
+                return { textModel: "llama-3.1-8b-instant", visionModel: "llama-3.1-8b-instant" };
+            }
+        }
+
+        // Background Memory Updater
+        async function updateTimelineAndHabits(apiKey, threadObj, userMsg, botReply, timeStr, modelName) {
             try {
                 const globalHabits = localStorage.getItem('bestie_user_patterns') || 'None yet.';
                 const currentSummary = threadObj.summary || 'None yet.';
@@ -438,7 +479,7 @@ Return ONLY valid JSON in this exact format (no markdown, no backticks):
                         "Authorization": `Bearer ${apiKey}`
                     },
                     body: JSON.stringify({
-                        model: "llama-3.3-70b-versatile",
+                        model: modelName,
                         messages: [{ role: "user", content: prompt }],
                         temperature: 0.3
                     })
@@ -458,11 +499,12 @@ Return ONLY valid JSON in this exact format (no markdown, no backticks):
             } catch (e) { /* Silent fail */ }
         }
 
-        // Core Groq API Call (Supports both Text & Vision)
+        // Core Groq API Call
         async function askGroq(userText, imgB64 = null, imgMime = null, isVoiceCall = false) {
             const apiKey = localStorage.getItem('bestie_api_key');
             if (!apiKey) { openAdmin(); return null; }
 
+            const { textModel, visionModel } = await getActiveGroqModels(apiKey);
             const thread = getActiveThread();
             const nowStr = getFormattedTime();
             let sysPrompt = localStorage.getItem('bestie_prompt') || DEFAULT_PROMPT;
@@ -481,7 +523,6 @@ Return ONLY valid JSON in this exact format (no markdown, no backticks):
 
             const messagesPayload = [{ role: "system", content: sysPrompt }];
 
-            // Add recent history
             const recentMsgs = thread.messages.slice(-14);
             recentMsgs.forEach((m, idx) => {
                 const isLast = idx === recentMsgs.length - 1;
@@ -501,8 +542,7 @@ Return ONLY valid JSON in this exact format (no markdown, no backticks):
                 }
             });
 
-            // Use Vision model when image is attached, otherwise fast 70B text model
-            const selectedModel = imgB64 ? "meta-llama/llama-4-scout-17b-16e-instruct" : "llama-3.3-70b-versatile";
+            const selectedModel = imgB64 ? visionModel : textModel;
 
             const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
                 method: "POST",
@@ -524,7 +564,7 @@ Return ONLY valid JSON in this exact format (no markdown, no backticks):
             }
             const reply = data.choices?.[0]?.message?.content || 'Bhae response nahi aaya, dobara try kr!';
 
-            updateTimelineAndHabits(apiKey, thread, userText || '[Sent Image]', reply, nowStr);
+            updateTimelineAndHabits(apiKey, thread, userText || '[Sent Image]', reply, nowStr, textModel);
             return reply;
         }
 
