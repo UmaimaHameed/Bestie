@@ -86,7 +86,7 @@
 </head>
 <body>
     <div class="app">
-        <!-- Sidebar Drawer for Topic-wise Chats -->
+        <!-- Sidebar Drawer -->
         <div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer()"></div>
         <div class="drawer" id="drawer">
             <div class="drawer-header">
@@ -103,7 +103,7 @@
                 <button class="menu-btn" onclick="toggleDrawer()">☰</button>
                 <div>
                     <h2 id="currentChatTitle" onclick="renameCurrentThread()" title="Tap to rename">General Bestie 💖</h2>
-                    <small>● Timeline + Pattern Memory</small>
+                    <small>● Groq Powered • Timeline + Memory</small>
                 </div>
             </div>
             <div class="top-btns">
@@ -114,7 +114,7 @@
 
         <div class="memory-toast" id="memoryToast">🧠 Bestie ne is chat ki timeline & habit update kar li!</div>
 
-        <!-- Text Chat Area -->
+        <!-- Chat Box -->
         <div class="chat-box" id="chatBox"></div>
 
         <!-- Image Preview -->
@@ -156,8 +156,8 @@
         <div class="modal" id="adminModal">
             <div class="modal-box">
                 <h3>⚙️ Admin Control Panel</h3>
-                <label>1. Gemini API Key:</label>
-                <input type="password" id="apiKeyInput" placeholder="AIzaSy...">
+                <label>1. Groq API Key (gsk_...):</label>
+                <input type="password" id="apiKeyInput" placeholder="gsk_...">
 
                 <label>2. 🧠 Global Habits & Patterns (Sab chats mein yaad rakhegi):</label>
                 <textarea id="memoryInput" style="height: 95px;"></textarea>
@@ -185,7 +185,6 @@ Your Core Job:
 3. PATTERN CALL-OUTS: Check her "GLOBAL HABITS & PATTERNS". Whenever she repeats an old weakness or overthinking pattern, roast/scold her playfully and then give her the exact confident solution.
 4. Fashion & Aesthetic Sense: When she sends a picture, judge it honestly like a fashion-savvy bestie.`;
 
-        // Multi-thread Storage Structure
         let threads = JSON.parse(localStorage.getItem('bestie_threads_v2') || '[]');
         let activeThreadId = localStorage.getItem('bestie_active_thread') || null;
         let selectedImageBase64 = null;
@@ -231,7 +230,6 @@ Your Core Job:
         }
 
         function saveThreads() {
-            // Keep last 40 messages per thread (strip heavy images to save phone space)
             const cleaned = threads.map(t => ({
                 ...t,
                 messages: t.messages.slice(-40).map(m => ({ role: m.role, text: m.text, time: m.time }))
@@ -243,8 +241,7 @@ Your Core Job:
         function toggleDrawer() {
             const drawer = document.getElementById('drawer');
             const overlay = document.getElementById('drawerOverlay');
-            const isOpen = drawer.classList.contains('open');
-            if (isOpen) {
+            if (drawer.classList.contains('open')) {
                 drawer.classList.remove('open');
                 overlay.style.display = 'none';
             } else {
@@ -408,7 +405,7 @@ Your Core Job:
             box.scrollTop = box.scrollHeight;
         }
 
-        // Background Memory Updater: Updates BOTH Current Chat Timeline & Global Habits
+        // Background Memory Updater using Groq
         async function updateTimelineAndHabits(apiKey, threadObj, userMsg, botReply, timeStr) {
             try {
                 const globalHabits = localStorage.getItem('bestie_user_patterns') || 'None yet.';
@@ -434,15 +431,20 @@ Return ONLY valid JSON in this exact format (no markdown, no backticks):
   "updated_habits": "Concise bullet list of her recurring personality/style/confidence habits across all topics (max 12 bullets)"
 }`;
 
-                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${apiKey}`
+                    },
                     body: JSON.stringify({
-                        contents: [{ role: 'user', parts: [{ text: prompt }] }]
+                        model: "llama-3.3-70b-versatile",
+                        messages: [{ role: "user", content: prompt }],
+                        temperature: 0.3
                     })
                 });
                 const data = await res.json();
-                let raw = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+                let raw = data.choices?.[0]?.message?.content?.trim() || '';
                 raw = raw.replace(/```json|```/g, '').trim();
                 const parsed = JSON.parse(raw);
 
@@ -456,8 +458,8 @@ Return ONLY valid JSON in this exact format (no markdown, no backticks):
             } catch (e) { /* Silent fail */ }
         }
 
-        // Core Gemini API Call
-        async function askGemini(userText, imgB64 = null, imgMime = null, isVoiceCall = false) {
+        // Core Groq API Call (Supports both Text & Vision)
+        async function askGroq(userText, imgB64 = null, imgMime = null, isVoiceCall = false) {
             const apiKey = localStorage.getItem('bestie_api_key');
             if (!apiKey) { openAdmin(); return null; }
 
@@ -477,32 +479,52 @@ Return ONLY valid JSON in this exact format (no markdown, no backticks):
                 sysPrompt += "\nWe are texting on chat right now! Give a clear, helpful, well-structured text reply.";
             }
 
-            // Send last 15 messages WITH their timestamps so AI knows exact sequence!
-            const contents = thread.messages.slice(-15).map(m => ({
-                role: m.role === 'user' ? 'user' : 'model',
-                parts: [{ text: m.role === 'user' ? `[${m.time}] ${m.text}` : m.text }]
-            }));
+            const messagesPayload = [{ role: "system", content: sysPrompt }];
 
-            if (imgB64) {
-                contents[contents.length - 1].parts.push({
-                    inline_data: { mime_type: imgMime, data: imgB64 }
-                });
-            }
+            // Add recent history
+            const recentMsgs = thread.messages.slice(-14);
+            recentMsgs.forEach((m, idx) => {
+                const isLast = idx === recentMsgs.length - 1;
+                if (isLast && imgB64 && m.role === 'user') {
+                    messagesPayload.push({
+                        role: "user",
+                        content: [
+                            { type: "text", text: `[${m.time}] ${m.text}` },
+                            { type: "image_url", image_url: { url: `data:${imgMime};base64,${imgB64}` } }
+                        ]
+                    });
+                } else {
+                    messagesPayload.push({
+                        role: m.role === 'user' ? 'user' : 'assistant',
+                        content: m.role === 'user' ? `[${m.time}] ${m.text}` : m.text
+                    });
+                }
+            });
 
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+            // Use Vision model when image is attached, otherwise fast 70B text model
+            const selectedModel = imgB64 ? "meta-llama/llama-4-scout-17b-16e-instruct" : "llama-3.3-70b-versatile";
+
+            const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${apiKey}`
+                },
                 body: JSON.stringify({
-                    system_instruction: { parts: [{ text: sysPrompt }] },
-                    contents: contents
+                    model: selectedModel,
+                    messages: messagesPayload,
+                    temperature: 0.75,
+                    max_tokens: 800
                 })
             });
+
             const data = await res.json();
-            const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Bhae API key check kr, kuch masla aa rha hai!';
+            if (data.error) {
+                return "Groq API Error: " + data.error.message;
+            }
+            const reply = data.choices?.[0]?.message?.content || 'Bhae response nahi aaya, dobara try kr!';
 
-            // Update timeline & habits silently in background
             updateTimelineAndHabits(apiKey, thread, userText || '[Sent Image]', reply, nowStr);
-
             return reply;
         }
 
@@ -527,7 +549,7 @@ Return ONLY valid JSON in this exact format (no markdown, no backticks):
             document.getElementById('status').innerText = 'Bestie timeline check kr rhi hai... ✍️';
 
             try {
-                const reply = await askGemini(text, imgB64, imgMime, false);
+                const reply = await askGroq(text, imgB64, imgMime, false);
                 if (reply) {
                     const replyTime = getFormattedTime();
                     addBubble('bot', reply, replyTime);
@@ -535,7 +557,7 @@ Return ONLY valid JSON in this exact format (no markdown, no backticks):
                     saveThreads();
                 }
             } catch (err) {
-                addBubble('bot', 'Net slow hai shayad bhae, dobara try kr!', getFormattedTime());
+                addBubble('bot', 'Network error aa gaya bhae, internet check kr!', getFormattedTime());
             }
             document.getElementById('status').innerText = 'Har topic ki alag chat rakho—zero khichri 💕';
         }
@@ -602,7 +624,7 @@ Return ONLY valid JSON in this exact format (no markdown, no backticks):
                 thread.messages.push({ role: 'user', text: spokenText, time: timeStr });
 
                 try {
-                    const reply = await askGemini(spokenText, null, null, true);
+                    const reply = await askGroq(spokenText, null, null, true);
                     if (reply && isCallActive) {
                         thread.messages.push({ role: 'bot', text: reply, time: getFormattedTime() });
                         thread.updatedAt = getFormattedTime();
